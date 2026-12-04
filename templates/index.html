@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monitor Climático em Tempo Real</title>
+  <style>
+    :root {
+      --bg-gradient: linear-gradient(135deg, #0f172a 0%, #1e3a8a 50%, #0284c7 100%);
+      --card-bg: rgba(255, 255, 255, 0.12);
+      --card-border: rgba(255, 255, 255, 0.2);
+      --text-primary: #f8fafc;
+      --text-secondary: #cbd5e1;
+      --accent: #38bdf8;
+      --accent-hover: #0ea5e9;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+    }
+
+    body {
+      min-height: 100vh;
+      background: var(--bg-gradient);
+      color: var(--text-primary);
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 820px;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 32px;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.45);
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 24px;
+    }
+
+    header h1 {
+      font-size: 1.8rem;
+      font-weight: 700;
+      letter-spacing: -0.5px;
+    }
+
+    header p {
+      color: var(--text-secondary);
+      font-size: 0.95rem;
+      margin-top: 4px;
+    }
+
+    .search-box {
+      display: flex;
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .search-box input {
+      flex: 1;
+      padding: 14px 18px;
+      border-radius: 14px;
+      border: 1px solid var(--card-border);
+      background: rgba(15, 23, 42, 0.55);
+      color: #fff;
+      font-size: 1rem;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    .search-box input::placeholder {
+      color: #94a3b8;
+    }
+
+    .search-box input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-box button {
+      padding: 14px 24px;
+      border-radius: 14px;
+      border: none;
+      background: var(--accent);
+      color: #0f172a;
+      font-weight: 700;
+      font-size: 1rem;
+      cursor: pointer;
+      transition: background 0.2s, transform 0.1s;
+    }
+
+    .search-box button:hover {
+      background: var(--accent-hover);
+    }
+
+    .search-box button:active {
+      transform: scale(0.98);
+    }
+
+    .status-msg {
+      text-align: center;
+      padding: 14px;
+      border-radius: 12px;
+      margin-bottom: 16px;
+      display: none;
+      font-weight: 500;
+    }
+
+    .status-msg.error {
+      display: block;
+      background: rgba(239, 68, 68, 0.25);
+      border: 1px solid rgba(239, 68, 68, 0.5);
+      color: #fecaca;
+    }
+
+    .status-msg.loading {
+      display: block;
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+    }
+
+    .weather-content {
+      display: none;
+      animation: fadeIn 0.4s ease;
+    }
+
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    .current-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 16px;
+      padding-bottom: 24px;
+      border-bottom: 1px solid var(--card-border);
+    }
+
+    .location-info h2 {
+      font-size: 1.5rem;
+      font-weight: 700;
+    }
+
+    .location-info span {
+      font-size: 0.85rem;
+      color: var(--text-secondary);
+    }
+
+    .temp-display {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+    }
+
+    .temp-icon {
+      font-size: 3.5rem;
+    }
+
+    .temp-value {
+      font-size: 3.2rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+
+    .temp-desc {
+      font-size: 1rem;
+      color: var(--text-secondary);
+      margin-top: 4px;
+    }
+
+    .metrics-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 14px;
+      margin: 24px 0;
+    }
+
+    .metric-card {
+      background: rgba(15, 23, 42, 0.4);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 16px;
+      text-align: center;
+    }
+
+    .metric-card .label {
+      font-size: 0.8rem;
+      color: var(--text-secondary);
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .metric-card .value {
+      font-size: 1.35rem;
+      font-weight: 700;
+      margin-top: 6px;
+    }
+
+    .forecast-title {
+      font-size: 1.1rem;
+      font-weight: 600;
+      margin-bottom: 14px;
+      color: var(--text-secondary);
+    }
+
+    .forecast-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(130px, 1fr));
+      gap: 12px;
+    }
+
+    .forecast-card {
+      background: rgba(15, 23, 42, 0.4);
+      border: 1px solid var(--card-border);
+      border-radius: 16px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .forecast-card .day {
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+
+    .forecast-card .icon {
+      font-size: 2rem;
+      margin-bottom: 6px;
+    }
+
+    .forecast-card .temps {
+      font-size: 0.95rem;
+      font-weight: 700;
+    }
+
+    .forecast-card .temps span {
+      color: var(--text-secondary);
+      font-weight: 400;
+    }
+
+    .forecast-card .rain {
+      font-size: 0.78rem;
+      color: #7dd3fc;
+      margin-top: 6px;
+    }
+
+    .live-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      background: rgba(16, 185, 129, 0.2);
+      color: #6ee7b7;
+      padding: 4px 10px;
+      border-radius: 999px;
+      margin-top: 8px;
+    }
+
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      background: #10b981;
+      border-radius: 50%;
+      animation: pulse 1.5s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Previsão do Tempo em Tempo Real</h1>
+      <p>Consulte condições meteorológicas atualizadas de qualquer cidade</p>
+    </header>
+
+    <form class="search-box" id="formBusca">
+      <input
+        type="text"
+        id="inputCidade"
+        placeholder="Digite o nome da cidade (ex: Caratinga, Belo Horizonte, São Paulo)..."
+        required
+        autocomplete="off"
+      />
+      <button type="submit">Buscar</button>
+    </form>
+
+    <div id="statusMsg" class="status-msg"></div>
+
+    <div id="weatherContent" class="weather-content">
+      <div class="current-header">
+        <div class="location-info">
+          <h2 id="nomeLocal">--</h2>
+          <span id="infoAtualizacao">--</span>
+          <div>
+            <span class="live-badge"><span class="live-dot"></span> Atualização automática ativa (5 min)</span>
+          </div>
+        </div>
+
+        <div class="temp-display">
+          <div class="temp-icon" id="iconeAtual">☀️</div>
+          <div>
+            <div class="temp-value" id="tempAtual">--°C</div>
+            <div class="temp-desc" id="descAtual">--</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="metrics-grid">
+        <div class="metric-card">
+          <div class="label">Sensação Térmica</div>
+          <div class="value" id="sensacaoAtual">--°C</div>
+        </div>
+        <div class="metric-card">
+          <div class="label">Umidade</div>
+          <div class="value" id="umidadeAtual">--%</div>
+        </div>
+        <div class="metric-card">
+          <div class="label">Vento</div>
+          <div class="value" id="ventoAtual">-- km/h</div>
+        </div>
+        <div class="metric-card">
+          <div class="label">Precipitação</div>
+          <div class="value" id="chuvaAtual">-- mm</div>
+        </div>
+      </div>
+
+      <div class="forecast-title">Próximos 5 dias</div>
+      <div class="forecast-grid" id="gridPrevisao"></div>
+    </div>
+  </div>
+
+  <script>
+    const formBusca = document.getElementById('formBusca');
+    const inputCidade = document.getElementById('inputCidade');
+    const statusMsg = document.getElementById('statusMsg');
+    const weatherContent = document.getElementById('weatherContent');
+
+    let cidadeAtual = 'Caratinga';
+    let intervaloAtualizacao = null;
+
+    function mostrarStatus(texto, tipo) {
+      statusMsg.textContent = texto;
+      statusMsg.className = `status-msg ${tipo}`;
+    }
+
+    function ocultarStatus() {
+      statusMsg.className = 'status-msg';
+      statusMsg.textContent = '';
+    }
+
+    function formatarDataDia(isoDate) {
+      const [ano, mes, dia] = isoDate.split('-');
+      const data = new Date(ano, mes - 1, dia);
+      const diasSemana = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+      return `${diasSemana[data.getDay()]}, ${dia}/${mes}`;
+    }
+
+    async function buscarClima(cidade, silencioso = false) {
+      if (!silencioso) {
+        mostrarStatus(`Buscando dados meteorológicos para "${cidade}"...`, 'loading');
+      }
+
+      try {
+        const resposta = await fetch(`/api/clima?cidade=${encodeURIComponent(cidade)}`);
+        const dados = await resposta.json();
+
+        if (!resposta.ok) {
+          mostrarStatus(dados.erro || 'Erro ao buscar previsão do tempo.', 'error');
+          if (!silencioso) weatherContent.style.display = 'none';
+          return;
+        }
+
+        ocultarStatus();
+        cidadeAtual = cidade;
+        renderizarDados(dados);
+
+        // Reinicia ciclo de atualização automática em tempo real a cada 5 minutos
+        clearInterval(intervaloAtualizacao);
+        intervaloAtualizacao = setInterval(() => {
+          buscarClima(cidadeAtual, true);
+        }, 300000);
+
+      } catch (erro) {
+        mostrarStatus('Erro de conexão com o servidor Python.', 'error');
+      }
+    }
+
+    function renderizarDados(dados) {
+      document.getElementById('nomeLocal').textContent = dados.local;
+      const agora = new Date().toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+      document.getElementById('infoAtualizacao').textContent =
+        `Lat: ${dados.coordenadas.lat.toFixed(2)} | Lon: ${dados.coordenadas.lon.toFixed(2)} • Sincronizado às ${agora}`;
+
+      document.getElementById('iconeAtual').textContent = dados.atual.icone;
+      document.getElementById('tempAtual').textContent = `${dados.atual.temperatura}°C`;
+      document.getElementById('descAtual').textContent = dados.atual.descricao;
+
+      document.getElementById('sensacaoAtual').textContent = `${dados.atual.sensacao}°C`;
+      document.getElementById('umidadeAtual').textContent = `${dados.atual.umidade}%`;
+      document.getElementById('ventoAtual').textContent = `${dados.atual.vento} km/h`;
+      document.getElementById('chuvaAtual').textContent = `${dados.atual.precipitacao} mm`;
+
+      const gridPrevisao = document.getElementById('gridPrevisao');
+      gridPrevisao.innerHTML = '';
+
+      dados.previsao.forEach(dia => {
+        const card = document.createElement('div');
+        card.className = 'forecast-card';
+        card.innerHTML = `
+          <div class="day">${formatarDataDia(dia.data)}</div>
+          <div class="icon">${dia.icone}</div>
+          <div class="temps">${dia.temp_max}° <span>/ ${dia.temp_min}°</span></div>
+          <div class="rain">💧 ${dia.prob_chuva ?? 0}%</div>
+        `;
+        gridPrevisao.appendChild(card);
+      });
+
+      weatherContent.style.display = 'block';
+    }
+
+    formBusca.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const cidade = inputCidade.value.trim();
+      if (cidade) {
+        buscarClima(cidade);
+      }
+    });
+
+    // Carrega uma cidade inicial automaticamente ao abrir a página
+    window.addEventListener('DOMContentLoaded', () => {
+      buscarClima(cidadeAtual);
+    });
+  </script>
+</body>
+</html>
